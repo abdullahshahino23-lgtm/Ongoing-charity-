@@ -20,7 +20,8 @@ const azkar = [
 ];
 const surahs = ["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
 let tasbih = Number(localStorage.getItem("zad_tasbih") || 0);
-const todayKey = new Date().toISOString().slice(0,10);
+const _now = new Date();
+const todayKey = `${_now.getFullYear()}-${String(_now.getMonth()+1).padStart(2,"0")}-${String(_now.getDate()).padStart(2,"0")}`;
 const AR_DIGITS="٠١٢٣٤٥٦٧٨٩";
 const arNum=v=>String(v).replace(/\d/g,d=>AR_DIGITS[d]);
 const arTime=hms=>arNum(hms);
@@ -144,8 +145,8 @@ function renderQuran(){
   $("#surahList").addEventListener("click",e=>{const b=e.target.closest("[data-surah]");if(b)window.open(`https://quran.com/${b.dataset.surah}`,"_blank","noopener");});
 }
 function renderTasbih(){
-  showPanel("المسبحة الإلكترونية", `<div class="tasbih-wrap"><p class="muted">اضغط على المسبحة لزيادة العدد</p><div id="tasbihCount" class="tasbih-count">${tasbih}</div><button id="tasbihTap" class="tasbih-button" aria-label="زيادة التسبيح">سبّح الله</button><div><button id="tasbihReset" class="secondary-btn">إعادة التصفير</button><button id="tasbihPlus" class="secondary-btn">+1</button></div><small class="muted">يُحفظ العدد على هذا الجهاز.</small></div>`);
-  const update=()=>{$("#tasbihCount").textContent=tasbih;localStorage.setItem("zad_tasbih",tasbih);};
+  showPanel("المسبحة الإلكترونية", `<div class="tasbih-wrap"><p class="muted">اضغط على المسبحة لزيادة العدد</p><div id="tasbihCount" class="tasbih-count">${arNum(tasbih)}</div><button id="tasbihTap" class="tasbih-button" aria-label="زيادة التسبيح">سبّح الله</button><div><button id="tasbihReset" class="secondary-btn">إعادة التصفير</button><button id="tasbihPlus" class="secondary-btn">+1</button></div><small class="muted">يُحفظ العدد على هذا الجهاز.</small></div>`);
+  const update=()=>{$("#tasbihCount").textContent=arNum(tasbih);localStorage.setItem("zad_tasbih",tasbih);};
   const tap=()=>{tasbih++;update();if(navigator.vibrate){if(tasbih%33===0||tasbih%100===0)navigator.vibrate([70,40,70]);else navigator.vibrate(15);}};
   $("#tasbihTap").addEventListener("click",tap);
   $("#tasbihPlus").addEventListener("click",tap);
