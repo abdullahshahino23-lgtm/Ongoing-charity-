@@ -21,8 +21,11 @@ const WINDS=["شمال","شمال شرق","شرق","جنوب شرق","جنوب",
 let savedCity=localStorage.getItem("zad_city")||"الرياض";
 let savedCountry=localStorage.getItem("zad_country")||"السعودية";
 let prayerData=null;
+let citiesData=[];
+const KAABA={lat:21.4225079,lng:39.8261890};
 let countdownTimer=null;
 let renderedPrayerKey="";
+let prayerRequest=0;
 function parseHM(s){const m=String(s||"").match(/(\d{1,2}):(\d{2})/);return m?[Number(m[1]),Number(m[2])]:null;}
 function nextPrayerInfo(){
   if(!prayerData)return null;
@@ -76,7 +79,8 @@ function renderHomePrayer(){
   if(!countdownTimer)countdownTimer=setInterval(updateCountdown,1000);
 }
 async function fetchTimings(city,country){
-  const url=`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=4`;
+  const known=citiesData.find(c=>c.name===city&&c.country===country);
+  const url=known?`https://api.aladhan.com/v1/timings?latitude=${known.lat}&longitude=${known.lng}&method=4`:`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=4`;
   const r=await fetch(url);
   if(!r.ok)throw Error("timings "+r.status);
   const j=await r.json();
@@ -85,54 +89,83 @@ async function fetchTimings(city,country){
 }
 async function loadHomePrayer(){
   const errEl=$("#stripError");
+  const request=++prayerRequest,city=savedCity,country=savedCountry;
   try{
-    const data=await fetchTimings(savedCity,savedCountry);
-    prayerData={timings:data.timings,hijri:data.date.hijri,city:savedCity,country:savedCountry};
+    const data=await fetchTimings(city,country);
+    if(request!==prayerRequest)return false;
+    prayerData={timings:data.timings,hijri:data.date.hijri,city,country};
     if(errEl)errEl.hidden=true;
     renderHomePrayer();
     return true;
   }catch{
+    if(request!==prayerRequest)return false;
     if(errEl){errEl.hidden=false;errEl.textContent="تعذر تحميل مواقيت اليوم. تحقق من الاتصال بالإنترنت ثم اضغط «تحديث المواقيت».";}
     return false;
   }
 }
-async function fetchQibla(lat,lng,label){
-  const text=$("#qiblaText"),needle=$("#qiblaNeedle");
-  text.textContent="جارٍ حساب اتجاه القبلة…";
+function qiblaBearing(lat,lng){
+  const rad=x=>x*Math.PI/180,phi1=rad(lat),phi2=rad(KAABA.lat),dLambda=rad(KAABA.lng-lng);
+  const y=Math.sin(dLambda)*Math.cos(phi2);
+  const x=Math.cos(phi1)*Math.sin(phi2)-Math.sin(phi1)*Math.cos(phi2)*Math.cos(dLambda);
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function distanceToMakkah(lat,lng){
+  const rad=x=>x*Math.PI/180,R=6371.0088,dPhi=rad(KAABA.lat-lat),dLambda=rad(KAABA.lng-lng);
+  const a=Math.sin(dPhi/2)**2+Math.cos(rad(lat))*Math.cos(rad(KAABA.lat))*Math.sin(dLambda/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function showQibla(lat,lng,label){
+  const dir=qiblaBearing(lat,lng),dist=distanceToMakkah(lat,lng),wind=WINDS[Math.round(dir/45)%8];
+  $("#qiblaText").innerHTML=`من <strong>${escapeHtml(label)}</strong>: القبلة عند <strong>${arNum(dir.toFixed(1))}°</strong> من الشمال (${wind})، والمسافة إلى مكة المكرمة <strong>${arNum(Math.round(dist).toLocaleString("en-US"))} كم</strong> تقريبًا.`;
+  const needle=$("#qiblaNeedle"); if(needle)needle.style.transform=`rotate(${dir}deg)`;
+  return {direction:dir,distance:dist};
+}
+async function fetchQibla(lat,lng,label){return showQibla(lat,lng,label);}
+function selectedCity(){
+  return citiesData.find(c=>c.name===savedCity&&c.country===savedCountry)||citiesData.find(c=>c.name===savedCity)||null;
+}
+async function loadCities(){
+  const select=$("#qiblaCity");
   try{
-    const r=await fetch(`https://api.aladhan.com/v1/qibla/${lat}/${lng}`);
-    if(!r.ok)throw Error();
+    const r=await fetch("./assets/cities.json?v=20261211-2");
+    if(!r.ok)throw Error("cities "+r.status);
     const j=await r.json();
-    if(j.code!==200||!j.data||typeof j.data.direction!=="number")throw Error();
-    const dir=j.data.direction;
-    const wind=WINDS[Math.round(dir/45)%8];
-    text.textContent=`من ${label}: ${arNum(Math.round(dir))}° — ${wind}`;
-    if(needle)needle.style.transform=`rotate(${dir}deg)`;
+    if(!Array.isArray(j.cities)||!j.cities.length)throw Error("cities shape");
+    citiesData=j.cities;
   }catch{
-    text.textContent="تعذر حساب اتجاه القبلة. تحقق من الاتصال ثم أعد المحاولة.";
+    citiesData=Object.entries(CITY_COORDS).map(([name,[lat,lng]])=>({name,country:name==="القاهرة"?"مصر":name==="عمّان"?"الأردن":name==="دبي"?"الإمارات":"السعودية",lat,lng}));
   }
+  const groups={};
+  citiesData.forEach((c,i)=>{(groups[c.country]=groups[c.country]||[]).push({c,i});});
+  const order=["السعودية","مصر",...Object.keys(groups).filter(x=>x!=="السعودية"&&x!=="مصر")];
+  select.innerHTML=order.filter(x=>groups[x]).map(country=>`<optgroup label="${escapeHtml(country)}">${groups[country].map(({c,i})=>`<option value="${i}">${escapeHtml(c.name)} — ${escapeHtml(c.country)}</option>`).join("")}</optgroup>`).join("");
+  const current=selectedCity();
+  if(current){select.value=String(citiesData.indexOf(current));savedCity=current.name;savedCountry=current.country;showQibla(current.lat,current.lng,current.name);}
+  select.addEventListener("change",async()=>{
+    const c=citiesData[Number(select.value)]; if(!c)return;
+    savedCity=c.name;savedCountry=c.country;
+    localStorage.setItem("zad_city",c.name);localStorage.setItem("zad_country",c.country);
+    showQibla(c.lat,c.lng,c.name);
+    await loadHomePrayer();
+  });
 }
 function qiblaForCity(){
-  const city=savedCity;
-  const coords=CITY_COORDS[city];
-  if(coords)fetchQibla(coords[0],coords[1],city);
-  else if("geolocation" in navigator){
-    navigator.geolocation.getCurrentPosition(
-      pos=>fetchQibla(pos.coords.latitude,pos.coords.longitude,"موقعك الحالي"),
-      ()=>{$("#qiblaText").textContent="مدينتك غير موجودة في القائمة. استخدم زر «موقعي الحالي» لتحديد الاتجاه من موقعك.";}
-    );
-  }else{$("#qiblaText").textContent="مدينتك غير موجودة في القائمة. استخدم زر «موقعي الحالي» لتحديد الاتجاه من موقعك.";}
+  const c=selectedCity();
+  if(c){showQibla(c.lat,c.lng,c.name);return;}
+  const coords=CITY_COORDS[savedCity];
+  if(coords)showQibla(coords[0],coords[1],savedCity);
+  else $("#qiblaText").textContent="اختر مدينتك من القائمة لعرض اتجاه القبلة والمسافة إلى مكة المكرمة.";
 }
 function qiblaForGeolocation(){
-  if(!("geolocation" in navigator)){$("#qiblaText").textContent="المتصفح لا يدعم تحديد الموقع.";return;}
+  if(!("geolocation" in navigator)){$("#qiblaText").textContent="تحديد الموقع غير متاح هنا. اختر مدينتك من القائمة وستظهر القبلة فورًا.";return;}
   $("#qiblaText").textContent="جارٍ تحديد موقعك…";
   navigator.geolocation.getCurrentPosition(
     pos=>fetchQibla(pos.coords.latitude,pos.coords.longitude,"موقعك الحالي"),
-    ()=>{$("#qiblaText").textContent="تعذر تحديد موقعك. تأكد من السماح بالوصول إلى الموقع ثم أعد المحاولة.";}
+    ()=>{$("#qiblaText").textContent="تحديد الموقع غير متاح داخل التطبيق حاليًا. اختر مدينتك من القائمة وستظهر القبلة والمسافة فورًا من غير أي إذن.";}
   );
 }
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function showPanel(title, html){panelTitle.textContent=title;panelContent.innerHTML=html;panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"});}
+function showPanel(title, html){if(typeof stopQuranAudio==="function")stopQuranAudio();panelTitle.textContent=title;panelContent.innerHTML=html;panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"start"});}
 function readJson(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v&&typeof v==="object"?v:fallback;}catch{return fallback;}}
 function saveJson(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
 async function renderAzkar(){
@@ -167,7 +200,7 @@ async function renderAzkar(){
   $$(".azkar-tab").forEach(b=>b.addEventListener("click",()=>{if(adhkarData||b.dataset.azkar==="misc")draw(b.dataset.azkar);}));
   if(!adhkarData){
     try{
-      const r=await fetch("./assets/adhkar.json?v=20261211-1");
+      const r=await fetch("./assets/adhkar.json?v=20261211-2");
       if(!r.ok)throw Error("adhkar "+r.status);
       const j=await r.json();
       if(!Array.isArray(j.morning)||!Array.isArray(j.evening))throw Error("adhkar shape");
@@ -220,7 +253,7 @@ async function openSurah(n,targetAyah=1){
     $("#surahRetry").addEventListener("click",()=>openSurah(n,targetAyah)); return;
   }
   saveJson("zad_quran_last",{surah:n,ayah:targetAyah});
-  $("#surahReader").innerHTML=`<div class="surah-meta"><strong>${escapeHtml(data.name)}</strong><small>${arNum(data.numberOfAyahs||data.ayahs.length)} آية</small></div><div id="quranText" class="quran-text" style="font-size:${quranFontSize}px">${data.ayahs.map(a=>`<span class="ayah" id="ayah-${a.numberInSurah}" data-ayah="${a.numberInSurah}">${escapeHtml(a.text)} <span class="ayah-number">﴿${arNum(a.numberInSurah)}﴾</span></span>`).join(" ")}</div><p class="muted tiny">النص العثماني كما ورد من AlQuran Cloud (quran-uthmani). <a href="https://quran.com/${n}" target="_blank" rel="noopener">فتح السورة على Quran.com</a></p>`;
+  $("#surahReader").innerHTML=`<div class="audio-card"><div class="audio-row"><label for="reciterSelect">القارئ</label><select id="reciterSelect">${RECITERS.map(r=>`<option value="${r.id}">${r.name}</option>`).join("")}</select></div><div class="audio-row"><button class="pill-btn audio-main" id="audioPlay" type="button">▶ تشغيل التلاوة</button><button class="pill-btn" id="audioStop" type="button">إيقاف</button></div><p id="audioStatus" class="muted" aria-live="polite"></p></div><div class="surah-meta"><strong>${escapeHtml(data.name)}</strong><small>${arNum(data.numberOfAyahs||data.ayahs.length)} آية</small></div><div id="quranText" class="quran-text" style="font-size:${quranFontSize}px">${data.ayahs.map(a=>`<span class="ayah" id="ayah-${a.numberInSurah}" data-ayah="${a.numberInSurah}">${escapeHtml(a.text)} <span class="ayah-number">﴿${arNum(a.numberInSurah)}﴾</span></span>`).join(" ")}</div><p class="muted tiny">النص العثماني كما ورد من AlQuran Cloud (quran-uthmani). <a href="https://quran.com/${n}" target="_blank" rel="noopener">فتح السورة على Quran.com</a></p>`;
   let saveTimer=null;
   const remember=ayah=>{clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveJson("zad_quran_last",{surah:n,ayah}),250);};
   if("IntersectionObserver" in window){
@@ -231,7 +264,104 @@ async function openSurah(n,targetAyah=1){
     },{rootMargin:"-15% 0px -70% 0px"});
     $$(".ayah",$("#quranText")).forEach(el=>observer.observe(el));
   }
+  setupQuranAudio(n,data);
   if(targetAyah>1){const el=$("#ayah-"+targetAyah);if(el)setTimeout(()=>{el.scrollIntoView({block:"center"});el.classList.add("ayah-highlight");},80);}
+}
+
+const RECITERS=[
+  {id:"ar.alafasy",name:"مشاري راشد العفاسي"},
+  {id:"ar.abdulsamad",name:"عبد الباسط عبد الصمد"},
+  {id:"ar.husary",name:"محمود خليل الحصري"},
+  {id:"ar.minshawi",name:"محمد صديق المنشاوي"},
+  {id:"ar.mahermuaiqly",name:"ماهر المعيقلي"},
+  {id:"ar.abdurrahmaansudais",name:"عبد الرحمن السديس"}
+];
+let quranAudio=null,quranAudioState=null;
+const quranAudioCache={};
+function stopQuranAudio(){
+  if(quranAudio){quranAudio.pause();quranAudio.removeAttribute("src");quranAudio.load();}
+  quranAudio=null;quranAudioState=null;
+  $$(".ayah.playing").forEach(el=>el.classList.remove("playing"));
+}
+async function fetchSurahAudio(n,reciter){
+  const key=reciter+"|"+n;
+  if(quranAudioCache[key])return quranAudioCache[key];
+  const r=await fetch(`${QURAN_API}/surah/${n}/${reciter}`);
+  if(!r.ok)throw Error("audio "+r.status);
+  const j=await r.json();
+  if(j.code!==200||!j.data||!Array.isArray(j.data.ayahs))throw Error("audio shape");
+  const urls={};
+  j.data.ayahs.forEach(a=>{if(a.audio)urls[a.numberInSurah]=a.audio;});
+  if(!Object.keys(urls).length)throw Error("audio empty");
+  quranAudioCache[key]=urls;return urls;
+}
+function setupQuranAudio(n,data){
+  const select=$("#reciterSelect"),playBtn=$("#audioPlay"),stopBtn=$("#audioStop"),status=$("#audioStatus");
+  if(!select)return;
+  let saved=localStorage.getItem("zad_quran_reciter");
+  if(!RECITERS.some(r=>r.id===saved))saved=RECITERS[0].id;
+  select.value=saved;
+  let urls=null,currentAyah=1,loading=false;
+  const reciterName=()=>RECITERS.find(r=>r.id===select.value).name;
+  const paint=()=>{
+    const playing=quranAudio&&!quranAudio.paused;
+    playBtn.textContent=loading?"جارٍ التحميل…":(playing?"⏸ إيقاف مؤقت":(quranAudio?"▶ استكمال التلاوة":"▶ تشغيل التلاوة"));
+    playBtn.disabled=loading;
+  };
+  const mark=ayah=>{
+    $$(".ayah.playing").forEach(el=>el.classList.remove("playing"));
+    const el=$("#ayah-"+ayah);
+    if(el){el.classList.add("ayah-highlight","playing");el.scrollIntoView({block:"center",behavior:"smooth"});}
+    saveJson("zad_quran_last",{surah:n,ayah});
+  };
+  async function ensureUrls(){
+    if(urls)return urls;
+    loading=true;status.textContent="جارٍ تجهيز تلاوة "+reciterName()+"…";paint();
+    try{urls=await fetchSurahAudio(n,select.value);return urls;}
+    finally{loading=false;paint();}
+  }
+  async function playAyah(ayah){
+    try{
+      const map=await ensureUrls();
+      if(!map[ayah])throw Error("missing ayah audio");
+      if(quranAudio){quranAudio.pause();}
+      currentAyah=ayah;
+      quranAudio=new Audio(map[ayah]);
+      quranAudioState={surah:n,ayah,reciter:select.value};
+      quranAudio.preload="auto";
+      quranAudio.addEventListener("playing",()=>{status.textContent=`يُتلى الآن: الآية ${arNum(ayah)} بصوت ${reciterName()}`;paint();});
+      quranAudio.addEventListener("pause",paint);
+      quranAudio.addEventListener("error",()=>{status.textContent="تعذر تشغيل الصوت. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.";quranAudio=null;paint();});
+      quranAudio.addEventListener("ended",()=>{
+        if(ayah<data.ayahs.length)playAyah(ayah+1);
+        else{status.textContent="انتهت تلاوة السورة بحمد الله.";quranAudio=null;quranAudioState=null;$$(".ayah.playing").forEach(el=>el.classList.remove("playing"));paint();}
+      });
+      mark(ayah);
+      status.textContent="جارٍ تحميل الآية "+arNum(ayah)+"…";
+      await quranAudio.play();
+      paint();
+    }catch{
+      status.textContent="تعذر تحميل التلاوة. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.";
+      quranAudio=null;paint();
+    }
+  }
+  playBtn.addEventListener("click",async()=>{
+    if(quranAudio&&!quranAudio.paused){quranAudio.pause();status.textContent="توقفت التلاوة مؤقتًا عند الآية "+arNum(currentAyah)+".";paint();return;}
+    if(quranAudio){try{await quranAudio.play();}catch{status.textContent="تعذر استكمال الصوت. تحقق من الاتصال ثم أعد المحاولة.";}paint();return;}
+    playAyah(currentAyah);
+  });
+  stopBtn.addEventListener("click",()=>{stopQuranAudio();currentAyah=1;status.textContent="توقفت التلاوة. اضغط تشغيل للبدء من أول السورة، أو اضغط أي آية للبدء منها.";paint();});
+  select.addEventListener("change",()=>{
+    localStorage.setItem("zad_quran_reciter",select.value);
+    stopQuranAudio();urls=null;
+    status.textContent="القارئ: "+reciterName()+". اضغط تشغيل، أو اضغط أي آية للبدء منها.";paint();
+  });
+  $$(".ayah",$("#quranText")).forEach(el=>{
+    el.title="اضغط لسماع الآية";
+    el.addEventListener("click",()=>playAyah(Number(el.dataset.ayah)));
+  });
+  status.textContent="اضغط تشغيل لسماع السورة آية بعد آية، أو اضغط أي آية للبدء منها.";
+  paint();
 }
 function renderTasbih(){
   const dhikrs=[
@@ -301,7 +431,7 @@ function renderPrayer(){
 }
 function openView(view){if(view==="quran")renderQuran();if(view==="azkar")renderAzkar();if(view==="tasbih")renderTasbih();if(view==="prayer")renderPrayer();}
 $$("[data-view]").forEach(el=>el.addEventListener("click",()=>openView(el.dataset.view)));
-$("#closePanel").addEventListener("click",()=>{panel.hidden=true;});
+$("#closePanel").addEventListener("click",()=>{stopQuranAudio();panel.hidden=true;});
 const DAILY_VERSE_REFS=["18:24","2:152","2:186","2:255","2:286","3:139","3:160","7:56","11:88","13:28","14:7","16:97","17:82","20:114","21:87","24:35","25:74","29:69","31:17","33:41","39:53","40:60","42:19","49:13","55:13","65:3","73:8","94:5","94:6","112:1"];
 let dailyVerse=null;
 function paintDailyVerse(v,note=""){
@@ -341,6 +471,6 @@ updateProgress();
 $("#stripRefresh").addEventListener("click",()=>loadHomePrayer());
 $("#qiblaBtn").addEventListener("click",qiblaForCity);
 $("#qiblaGeoBtn").addEventListener("click",qiblaForGeolocation);
-loadHomePrayer();
+loadCities().then(()=>loadHomePrayer());
 loadDailyVerse();
 if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}

@@ -8,7 +8,7 @@
   <title>زاد المسلم | رفيق يومك</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261211-1">
+  <link rel="stylesheet" href="./styles.css?v=20261211-2">
 </head>
 <body>
   <header class="topbar">
@@ -44,8 +44,8 @@
         <p id="stripError" class="muted tiny" hidden></p>
       </div>
       <div class="strip-qibla">
-        <div class="qibla-compass" aria-hidden="true"><span class="qibla-north">شمال</span><div class="qibla-needle" id="qiblaNeedle">▲</div><span class="qibla-center">🕋</span></div>
-        <div class="qibla-info"><strong>اتجاه القبلة</strong><p id="qiblaText" class="muted">اضغط لعرض الاتجاه من مدينتك</p><div class="form-row"><button id="qiblaBtn" class="pill-btn" type="button">عرض اتجاه القبلة</button><button id="qiblaGeoBtn" class="pill-btn" type="button">موقعي الحالي</button></div></div>
+        <div class="qibla-compass" aria-hidden="true"><span class="qibla-north">شمال</span><span class="qibla-east">شرق</span><span class="qibla-south">جنوب</span><span class="qibla-west">غرب</span><div class="qibla-needle" id="qiblaNeedle">▲</div><span class="qibla-center">🕋</span></div>
+        <div class="qibla-info"><strong>اتجاه القبلة</strong><p id="qiblaText" class="muted">اختر مدينتك لعرض اتجاه القبلة والمسافة إلى مكة المكرمة</p><label class="qibla-city-label" for="qiblaCity">المدينة</label><select id="qiblaCity" aria-label="اختر مدينة القبلة والمواقيت"><option>جارٍ تحميل المدن…</option></select><p class="muted tiny">وجّه أعلى هاتفك نحو الشمال، وسيشير السهم الذهبي إلى اتجاه القبلة من مدينتك. الدرجة محسوبة من الشمال باتجاه عقارب الساعة.</p><div class="form-row"><button id="qiblaBtn" class="pill-btn" type="button">عرض اتجاه القبلة</button><button id="qiblaGeoBtn" class="pill-btn" type="button">موقعي الحالي</button></div></div>
       </div>
     </section>
 
@@ -83,7 +83,7 @@
     <section class="quote-card"><span class="quote-mark">“</span><p>أحب الأعمال إلى الله أدومها وإن قل.</p><small>متفق عليه</small></section>
   </main>
 
-  <footer><div class="footer-mark">☪</div><strong>زاد المسلم</strong><p>اللهم اجعله علمًا نافعًا وصدقةً جارية.</p><small>المصادر: النص العثماني للقرآن من <a href="https://alquran.cloud" target="_blank" rel="noopener">AlQuran Cloud</a> (quran-uthmani)، وأذكار الصباح والمساء من «حصن المسلم» لسعيد بن علي بن وهف القحطاني عبر <a href="https://opendua.org" target="_blank" rel="noopener">OpenDua</a> بترخيص <a href="https://opendua.org/licence/data" target="_blank" rel="noopener">CC BY 4.0</a> لعملهم التحريري وبنية البيانات، ومواقيت الصلاة من AlAdhan.</small></footer>
+  <footer><div class="footer-mark">☪</div><strong>زاد المسلم</strong><p>اللهم اجعله علمًا نافعًا وصدقةً جارية.</p><small>المصادر: النص العثماني للقرآن من <a href="https://alquran.cloud" target="_blank" rel="noopener">AlQuran Cloud</a> (quran-uthmani)، وأذكار الصباح والمساء من «حصن المسلم» لسعيد بن علي بن وهف القحطاني عبر <a href="https://opendua.org" target="_blank" rel="noopener">OpenDua</a> بترخيص <a href="https://opendua.org/licence/data" target="_blank" rel="noopener">CC BY 4.0</a> لعملهم التحريري وبنية البيانات، ومواقيت الصلاة من AlAdhan، وإحداثيات المدن © OpenStreetMap contributors (ODbL 1.0).</small></footer>
 
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
     <a href="#" class="nav-item active"><span>⌂</span>الرئيسية</a>
@@ -91,7 +91,7 @@
     <button class="nav-item" data-view="azkar"><span>☘</span>الأذكار</button>
     <button class="nav-item" data-view="tasbih"><span>◉</span>التسبيح</button>
   </nav>
-  <script src="./app.js?v=20261211-1"></script>
+  <script src="./app.js?v=20261211-2"></script>
 <!-- fbk: رأيك يهمنا -->
 <div id="fbkWrap" style="position:fixed;bottom:92px;left:14px;z-index:99998;font-family:inherit;direction:rtl">
 <div id="fbkBox" style="display:none;background:#fff;color:#1d1d1d;border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.35);padding:16px;width:262px;margin-bottom:10px;border:1px solid rgba(0,0,0,.08)">

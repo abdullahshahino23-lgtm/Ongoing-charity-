@@ -45,3 +45,26 @@ body.dark .adhkar-item.done{background:#173a29}.source-note{display:block;line-h
 .done-label{color:var(--muted);font-size:12px}.choice-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
 .choice{border:1px solid var(--line)}.tasbih-button{padding:18px;line-height:1.7}
 @media(max-width:760px){.resume-card{align-items:flex-start;flex-direction:column}.quran-text{line-height:2.2}.counter-btn{min-width:104px}}
+
+
+/* تلاوة القرآن */
+.audio-card{border:1px solid var(--line);background:var(--pale);border-radius:16px;padding:14px;margin-bottom:14px}
+.audio-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.audio-row label{font-weight:800;color:var(--green)}
+.audio-row select{flex:1;min-width:190px;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit}
+.audio-main{background:var(--green);color:#fff;font-weight:800}
+#audioStatus{margin:4px 0 0;line-height:1.9}
+.quran-text .ayah{cursor:pointer;border-radius:8px}
+.quran-text .ayah.playing{background:#f6cf5e66;box-shadow:0 0 0 3px #f6cf5e33}
+
+
+/* قبلة أوضح ومدن أكثر */
+.qibla-east,.qibla-south,.qibla-west{position:absolute;font-size:10px;font-weight:700;color:var(--green);z-index:2}
+.qibla-east{right:7px;top:50%;transform:translateY(-50%)}
+.qibla-west{left:7px;top:50%;transform:translateY(-50%)}
+.qibla-south{bottom:6px;right:0;left:0;text-align:center}
+.qibla-needle{color:#b68d46;font-size:34px;text-shadow:0 2px 5px #b68d4655;z-index:1}
+.qibla-city-label{display:block;font-size:12px;font-weight:800;color:var(--green);margin:8px 0 5px}
+#qiblaCity{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);font:inherit;margin-bottom:8px}
+.qibla-info{max-width:300px}
+#qiblaText strong{color:var(--green)}
