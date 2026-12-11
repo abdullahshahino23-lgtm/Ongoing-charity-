@@ -8,7 +8,7 @@
   <title>زاد المسلم | رفيق يومك</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20261211-1">
 </head>
 <body>
   <header class="topbar">
@@ -50,16 +50,16 @@
     </section>
 
     <section id="daily" class="daily-card">
-      <div><span class="section-kicker">آية اليوم</span><h2>وَاذْكُر رَّبَّكَ إِذَا نَسِيتَ</h2><p class="verse-ref">سورة الكهف — الآية ٢٤</p></div>
+      <div><span class="section-kicker">آية اليوم</span><h2 id="dailyVerseText">جارٍ تحميل آية اليوم…</h2><p class="verse-ref" id="dailyVerseRef">بالنص العثماني من AlQuran Cloud</p></div>
       <button class="text-btn" id="copyVerse">نسخ الآية ⧉</button>
     </section>
 
     <section class="section">
       <div class="section-head"><div><span class="section-kicker">مساحتك الإيمانية</span><h2>ماذا تحب أن تقرأ اليوم؟</h2></div></div>
       <div class="feature-grid">
-        <button class="feature-card" data-view="quran"><span class="feature-icon green">۞</span><strong>القرآن الكريم</strong><small>السور والورد اليومي</small><span class="card-arrow">←</span></button>
-        <button class="feature-card" data-view="azkar"><span class="feature-icon mint">☘</span><strong>الأذكار</strong><small>صباح ومساء وأذكار متنوعة</small><span class="card-arrow">←</span></button>
-        <button class="feature-card" data-view="tasbih"><span class="feature-icon gold">◉</span><strong>المسبحة الإلكترونية</strong><small>سبّح واحفظ عددك</small><span class="card-arrow">←</span></button>
+        <button class="feature-card" data-view="quran"><span class="feature-icon green">۞</span><strong>القرآن الكريم</strong><small>اقرأ داخل التطبيق وأكمل من حيث وقفت</small><span class="card-arrow">←</span></button>
+        <button class="feature-card" data-view="azkar"><span class="feature-icon mint">☘</span><strong>الأذكار</strong><small>صباح ومساء كاملة بعدّادات</small><span class="card-arrow">←</span></button>
+        <button class="feature-card" data-view="tasbih"><span class="feature-icon gold">◉</span><strong>المسبحة الإلكترونية</strong><small>أذكار وأهداف وعدّاد لكل ذكر</small><span class="card-arrow">←</span></button>
         <button class="feature-card" data-view="prayer"><span class="feature-icon blue">☼</span><strong>مواقيت الصلاة</strong><small>حسب مدينتك</small><span class="card-arrow">←</span></button>
       </div>
     </section>
@@ -83,7 +83,7 @@
     <section class="quote-card"><span class="quote-mark">“</span><p>أحب الأعمال إلى الله أدومها وإن قل.</p><small>متفق عليه</small></section>
   </main>
 
-  <footer><div class="footer-mark">☪</div><strong>زاد المسلم</strong><p>اللهم اجعله علمًا نافعًا وصدقةً جارية.</p><small>محتوى تعريفي أولي — يُرجى مراجعة النصوص والمصادر قبل الإطلاق العام.</small></footer>
+  <footer><div class="footer-mark">☪</div><strong>زاد المسلم</strong><p>اللهم اجعله علمًا نافعًا وصدقةً جارية.</p><small>المصادر: النص العثماني للقرآن من <a href="https://alquran.cloud" target="_blank" rel="noopener">AlQuran Cloud</a> (quran-uthmani)، وأذكار الصباح والمساء من «حصن المسلم» لسعيد بن علي بن وهف القحطاني عبر <a href="https://opendua.org" target="_blank" rel="noopener">OpenDua</a> بترخيص <a href="https://opendua.org/licence/data" target="_blank" rel="noopener">CC BY 4.0</a> لعملهم التحريري وبنية البيانات، ومواقيت الصلاة من AlAdhan.</small></footer>
 
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
     <a href="#" class="nav-item active"><span>⌂</span>الرئيسية</a>
@@ -91,7 +91,7 @@
     <button class="nav-item" data-view="azkar"><span>☘</span>الأذكار</button>
     <button class="nav-item" data-view="tasbih"><span>◉</span>التسبيح</button>
   </nav>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=20261211-1"></script>
 <!-- fbk: رأيك يهمنا -->
 <div id="fbkWrap" style="position:fixed;bottom:92px;left:14px;z-index:99998;font-family:inherit;direction:rtl">
 <div id="fbkBox" style="display:none;background:#fff;color:#1d1d1d;border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.35);padding:16px;width:262px;margin-bottom:10px;border:1px solid rgba(0,0,0,.08)">
