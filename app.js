@@ -395,9 +395,10 @@ function renderTasbih(){
   $("#tasbihTap").addEventListener("click",tap);
   $("#tasbihPlus").addEventListener("click",tap);
   let resetArmed=false,resetTimer=null;
-  $("#tasbihReset").addEventListener("click",e=>{
-    if(!resetArmed){resetArmed=true;e.currentTarget.textContent="متأكد؟ اضغط مرة أخرى للتصفير";resetTimer=setTimeout(()=>{resetArmed=false;e.currentTarget.textContent="تصفير هذا الذكر";},3000);return;}
-    clearTimeout(resetTimer);resetArmed=false;e.currentTarget.textContent="تصفير هذا الذكر";state.counts[current().id]=0;paint();
+  const resetBtn=$("#tasbihReset");
+  resetBtn.addEventListener("click",()=>{
+    if(!resetArmed){resetArmed=true;resetBtn.textContent="متأكد؟ اضغط مرة أخرى للتصفير";resetTimer=setTimeout(()=>{resetArmed=false;resetBtn.textContent="تصفير هذا الذكر";},8000);return;}
+    clearTimeout(resetTimer);resetArmed=false;resetBtn.textContent="تصفير هذا الذكر";state.counts[current().id]=0;paint();
   });
   paint();
 }
