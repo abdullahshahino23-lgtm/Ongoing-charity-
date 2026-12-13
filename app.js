@@ -114,11 +114,51 @@ function distanceToMakkah(lat,lng){
   const a=Math.sin(dPhi/2)**2+Math.cos(rad(lat))*Math.cos(rad(KAABA.lat))*Math.sin(dLambda/2)**2;
   return 2*R*Math.asin(Math.sqrt(a));
 }
+let qiblaBearingNow=null,compassHeading=null,compassLive=false,compassTimer=null;
+function applyQiblaNeedle(){
+  const needle=$("#qiblaNeedle"); if(!needle||qiblaBearingNow===null)return;
+  const rot=compassLive&&compassHeading!==null?qiblaBearingNow-compassHeading:qiblaBearingNow;
+  needle.style.transform=`rotate(${rot}deg)`;
+}
 function showQibla(lat,lng,label){
   const dir=qiblaBearing(lat,lng),dist=distanceToMakkah(lat,lng),wind=WINDS[Math.round(dir/45)%8];
   $("#qiblaText").innerHTML=`من <strong>${escapeHtml(label)}</strong>: القبلة عند <strong>${arNum(dir.toFixed(1))}°</strong> من الشمال (${wind})، والمسافة إلى مكة المكرمة <strong>${arNum(Math.round(dist).toLocaleString("en-US"))} كم</strong> تقريبًا.`;
-  const needle=$("#qiblaNeedle"); if(needle)needle.style.transform=`rotate(${dir}deg)`;
+  qiblaBearingNow=dir;applyQiblaNeedle();
   return {direction:dir,distance:dist};
+}
+function onCompassEvent(e){
+  let heading=null;
+  if(typeof e.webkitCompassHeading==="number"&&!Number.isNaN(e.webkitCompassHeading))heading=e.webkitCompassHeading;
+  else if(e.absolute&&typeof e.alpha==="number")heading=(360-e.alpha)%360;
+  if(heading===null)return;
+  compassHeading=heading;
+  if(!compassLive){
+    compassLive=true;
+    const needle=$("#qiblaNeedle"); if(needle)needle.classList.add("live");
+    const hint=$("#qiblaHint"); if(hint)hint.textContent="البوصلة الحية مفعّلة: لفّ هاتفك ببطء حتى يصبح السهم الذهبي في الأعلى تمامًا، عندها تكون مواجهًا للقبلة. لو بدا الاتجاه غير دقيق، حرّك الهاتف على شكل رقم ٨ لمعايرة البوصلة.";
+    const btn=$("#qiblaCompassBtn"); if(btn)btn.textContent="البوصلة الحية مفعّلة ✓";
+    if(compassTimer){clearTimeout(compassTimer);compassTimer=null;}
+  }
+  applyQiblaNeedle();
+}
+async function enableLiveCompass(){
+  const hint=$("#qiblaHint");
+  if(!("DeviceOrientationEvent" in window)){
+    if(hint)hint.textContent="حساس الاتجاه غير متاح هنا. وجّه أعلى هاتفك نحو الشمال وسيشير السهم الذهبي إلى القبلة من مدينتك، والدرجة والمسافة ظاهرتان بالأعلى.";
+    return;
+  }
+  try{
+    if(typeof DeviceOrientationEvent.requestPermission==="function"){
+      await DeviceOrientationEvent.requestPermission();
+    }
+  }catch{/* بعض المتصفحات ترفض الطلب رغم عمل الحساس؛ نجرّب الاستماع على أي حال */}
+  window.addEventListener("deviceorientationabsolute",onCompassEvent,true);
+  window.addEventListener("deviceorientation",onCompassEvent,true);
+  if(hint)hint.textContent="جارٍ تفعيل البوصلة الحية… حرّك هاتفك قليلًا.";
+  if(compassTimer)clearTimeout(compassTimer);
+  compassTimer=setTimeout(()=>{
+    if(!compassLive&&hint)hint.textContent="لم تصل قراءة من حساس الاتجاه على هذا الجهاز. وجّه أعلى هاتفك نحو الشمال وسيشير السهم الذهبي إلى القبلة من مدينتك، والدرجة والمسافة ظاهرتان بالأعلى.";
+  },4000);
 }
 async function fetchQibla(lat,lng,label){return showQibla(lat,lng,label);}
 function selectedCity(){
@@ -471,6 +511,7 @@ $$("[data-task]").forEach(c=>c.addEventListener("change",()=>{const obj=JSON.par
 updateProgress();
 $("#stripRefresh").addEventListener("click",()=>loadHomePrayer());
 $("#qiblaBtn").addEventListener("click",qiblaForCity);
+$("#qiblaCompassBtn").addEventListener("click",enableLiveCompass);
 $("#qiblaGeoBtn").addEventListener("click",qiblaForGeolocation);
 loadCities().then(()=>loadHomePrayer());
 loadDailyVerse();

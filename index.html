@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon-name-192.png?v=20261211" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="./assets/icon-name-180.png?v=20261211">
-  <link rel="stylesheet" href="./styles.css?v=20261211-2">
+  <link rel="stylesheet" href="./styles.css?v=20261213-1">
 </head>
 <body>
   <header class="topbar">
@@ -46,7 +46,7 @@
       </div>
       <div class="strip-qibla">
         <div class="qibla-compass" aria-hidden="true"><span class="qibla-north">شمال</span><span class="qibla-east">شرق</span><span class="qibla-south">جنوب</span><span class="qibla-west">غرب</span><div class="qibla-needle" id="qiblaNeedle">▲</div><span class="qibla-center">🕋</span></div>
-        <div class="qibla-info"><strong>اتجاه القبلة</strong><p id="qiblaText" class="muted">اختر مدينتك لعرض اتجاه القبلة والمسافة إلى مكة المكرمة</p><label class="qibla-city-label" for="qiblaCity">المدينة</label><select id="qiblaCity" aria-label="اختر مدينة القبلة والمواقيت"><option>جارٍ تحميل المدن…</option></select><p class="muted tiny">وجّه أعلى هاتفك نحو الشمال، وسيشير السهم الذهبي إلى اتجاه القبلة من مدينتك. الدرجة محسوبة من الشمال باتجاه عقارب الساعة.</p><div class="form-row"><button id="qiblaBtn" class="pill-btn" type="button">عرض اتجاه القبلة</button><button id="qiblaGeoBtn" class="pill-btn" type="button">موقعي الحالي</button></div></div>
+        <div class="qibla-info"><strong>اتجاه القبلة</strong><p id="qiblaText" class="muted">اختر مدينتك لعرض اتجاه القبلة والمسافة إلى مكة المكرمة</p><label class="qibla-city-label" for="qiblaCity">المدينة</label><select id="qiblaCity" aria-label="اختر مدينة القبلة والمواقيت"><option>جارٍ تحميل المدن…</option></select><p class="muted tiny" id="qiblaHint">اضغط «تفعيل البوصلة الحية» ثم لفّ هاتفك ببطء حتى يصبح السهم الذهبي في الأعلى تمامًا، عندها تكون مواجهًا للقبلة. أو وجّه أعلى هاتفك نحو الشمال وسيشير السهم إلى القبلة من مدينتك.</p><div class="form-row"><button id="qiblaCompassBtn" class="pill-btn" type="button">تفعيل البوصلة الحية</button><button id="qiblaBtn" class="pill-btn" type="button">عرض اتجاه القبلة</button><button id="qiblaGeoBtn" class="pill-btn" type="button">موقعي الحالي</button></div></div>
       </div>
     </section>
 
@@ -92,7 +92,7 @@
     <button class="nav-item" data-view="azkar"><span>☘</span>الأذكار</button>
     <button class="nav-item" data-view="tasbih"><span>◉</span>التسبيح</button>
   </nav>
-  <script src="./app.js?v=20261211-2"></script>
+  <script src="./app.js?v=20261213-1"></script>
 <!-- fbk: رأيك يهمنا -->
 <div id="fbkWrap" style="position:fixed;bottom:92px;left:14px;z-index:99998;font-family:inherit;direction:rtl">
 <div id="fbkBox" style="display:none;background:#fff;color:#1d1d1d;border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.35);padding:16px;width:262px;margin-bottom:10px;border:1px solid rgba(0,0,0,.08)">

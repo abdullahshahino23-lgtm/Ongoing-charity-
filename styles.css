@@ -17,7 +17,8 @@ body.dark{--paper:#10271f;--bg:#0b1d16;--ink:#e2f1e6;--muted:#a0b9aa;--line:#284
 .strip-qibla{display:flex;align-items:center;gap:16px}
 .qibla-compass{width:118px;height:118px;min-width:118px;border-radius:50%;border:3px solid var(--green);background:var(--pale);position:relative;overflow:hidden}
 .qibla-north{position:absolute;top:6px;right:0;left:0;text-align:center;font-size:10px;font-weight:700;color:var(--green)}
-.qibla-needle{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;padding-top:16px;font-size:26px;color:#b68d46;transition:transform .8s ease}
+.qibla-needle{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;padding-top:5px;font-size:30px;line-height:1;color:#b68d46;transition:transform .8s ease;pointer-events:none}
+.qibla-needle.live{transition:transform .15s linear}
 .qibla-center{position:absolute;top:50%;right:50%;transform:translate(50%,-50%);font-size:24px}
 .qibla-info{max-width:230px}
 .qibla-info p{margin:6px 0 10px;line-height:1.9}
@@ -63,7 +64,7 @@ body.dark .adhkar-item.done{background:#173a29}.source-note{display:block;line-h
 .qibla-east{right:7px;top:50%;transform:translateY(-50%)}
 .qibla-west{left:7px;top:50%;transform:translateY(-50%)}
 .qibla-south{bottom:6px;right:0;left:0;text-align:center}
-.qibla-needle{color:#b68d46;font-size:34px;text-shadow:0 2px 5px #b68d4655;z-index:1}
+.qibla-needle{color:#b68d46;text-shadow:0 2px 5px #b68d4655;z-index:1}
 .qibla-city-label{display:block;font-size:12px;font-weight:800;color:var(--green);margin:8px 0 5px}
 #qiblaCity{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);font:inherit;margin-bottom:8px}
 .qibla-info{max-width:300px}
