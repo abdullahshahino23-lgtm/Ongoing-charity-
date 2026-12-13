@@ -319,8 +319,10 @@ const RECITERS=[
 let quranAudio=null,quranAudioState=null;
 const quranAudioCache={};
 function stopQuranAudio(){
+  // Keep the single Audio element: it was unlocked by the user's tap, so
+  // changing its src lets the next ayah auto-play without a new gesture.
   if(quranAudio){quranAudio.pause();quranAudio.removeAttribute("src");quranAudio.load();}
-  quranAudio=null;quranAudioState=null;
+  quranAudioState=null;
   $$(".ayah.playing").forEach(el=>el.classList.remove("playing"));
 }
 async function fetchSurahAudio(n,reciter){
@@ -344,8 +346,8 @@ function setupQuranAudio(n,data){
   let urls=null,currentAyah=1,loading=false;
   const reciterName=()=>RECITERS.find(r=>r.id===select.value).name;
   const paint=()=>{
-    const playing=quranAudio&&!quranAudio.paused;
-    playBtn.textContent=loading?"جارٍ التحميل…":(playing?"⏸ إيقاف مؤقت":(quranAudio?"▶ استكمال التلاوة":"▶ تشغيل التلاوة"));
+    const playing=quranAudio&&quranAudioState&&!quranAudio.paused;
+    playBtn.textContent=loading?"جارٍ التحميل…":(playing?"⏸ إيقاف مؤقت":(quranAudioState?"▶ استكمال التلاوة":"▶ تشغيل التلاوة"));
     playBtn.disabled=loading;
   };
   const mark=ayah=>{
@@ -360,34 +362,46 @@ function setupQuranAudio(n,data){
     try{urls=await fetchSurahAudio(n,select.value);return urls;}
     finally{loading=false;paint();}
   }
+  let preloadAudio=null;
   async function playAyah(ayah){
     try{
       const map=await ensureUrls();
       if(!map[ayah])throw Error("missing ayah audio");
-      if(quranAudio){quranAudio.pause();}
       currentAyah=ayah;
-      quranAudio=new Audio(map[ayah]);
+      // One persistent Audio element for the whole surah: a fresh element per
+      // ayah loses the user-gesture unlock, so auto-advance gets blocked and
+      // playback stops after a single ayah (seen in the Android WebView).
+      if(!quranAudio){quranAudio=new Audio();quranAudio.preload="auto";}
       quranAudioState={surah:n,ayah,reciter:select.value};
-      quranAudio.preload="auto";
-      quranAudio.addEventListener("playing",()=>{status.textContent=`يُتلى الآن: الآية ${arNum(ayah)} بصوت ${reciterName()}`;paint();});
-      quranAudio.addEventListener("pause",paint);
-      quranAudio.addEventListener("error",()=>{status.textContent="تعذر تشغيل الصوت. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.";quranAudio=null;paint();});
-      quranAudio.addEventListener("ended",()=>{
+      quranAudio.onplaying=()=>{status.textContent=`يُتلى الآن: الآية ${arNum(ayah)} بصوت ${reciterName()}`;paint();};
+      quranAudio.onpause=paint;
+      quranAudio.onerror=()=>{if(quranAudioState&&quranAudioState.ayah===ayah){status.textContent="تعذر تشغيل الصوت. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.";quranAudioState=null;paint();}};
+      quranAudio.onended=()=>{
         if(ayah<data.ayahs.length)playAyah(ayah+1);
-        else{status.textContent="انتهت تلاوة السورة بحمد الله.";quranAudio=null;quranAudioState=null;$$(".ayah.playing").forEach(el=>el.classList.remove("playing"));paint();}
-      });
+        else{status.textContent="انتهت تلاوة السورة بحمد الله.";quranAudioState=null;currentAyah=1;$$(".ayah.playing").forEach(el=>el.classList.remove("playing"));paint();}
+      };
       mark(ayah);
       status.textContent="جارٍ تحميل الآية "+arNum(ayah)+"…";
-      await quranAudio.play();
+      quranAudio.src=map[ayah];
+      try{await quranAudio.play();}
+      catch(err){
+        // Auto-advance can still be refused once; retry briefly, then ask for
+        // one tap — currentAyah already points at this ayah, so tapping play
+        // continues the chain instead of restarting the surah.
+        await new Promise(r=>setTimeout(r,350));
+        try{await quranAudio.play();}
+        catch{status.textContent="اضغط «استكمال التلاوة» لمتابعة السورة من الآية "+arNum(ayah)+".";paint();return;}
+      }
       paint();
+      if(map[ayah+1]){preloadAudio=new Audio();preloadAudio.preload="auto";preloadAudio.src=map[ayah+1];}
     }catch{
       status.textContent="تعذر تحميل التلاوة. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.";
-      quranAudio=null;paint();
+      quranAudioState=null;paint();
     }
   }
   playBtn.addEventListener("click",async()=>{
-    if(quranAudio&&!quranAudio.paused){quranAudio.pause();status.textContent="توقفت التلاوة مؤقتًا عند الآية "+arNum(currentAyah)+".";paint();return;}
-    if(quranAudio){try{await quranAudio.play();}catch{status.textContent="تعذر استكمال الصوت. تحقق من الاتصال ثم أعد المحاولة.";}paint();return;}
+    if(quranAudio&&quranAudioState&&!quranAudio.paused){quranAudio.pause();status.textContent="توقفت التلاوة مؤقتًا عند الآية "+arNum(currentAyah)+".";paint();return;}
+    if(quranAudio&&quranAudioState&&quranAudio.src){try{await quranAudio.play();}catch{playAyah(currentAyah);return;}paint();return;}
     playAyah(currentAyah);
   });
   stopBtn.addEventListener("click",()=>{stopQuranAudio();currentAyah=1;status.textContent="توقفت التلاوة. اضغط تشغيل للبدء من أول السورة، أو اضغط أي آية للبدء منها.";paint();});
